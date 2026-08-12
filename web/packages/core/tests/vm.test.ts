@@ -243,6 +243,21 @@ end
     expect(vm.buttons[0]?.caption).toBe("Go !");
   });
 
+  it("keeps raw-tail spaces around punctuation and interpolation", () => {
+    const vm = buildVm(`
+:start
+count=2
+pln *** STATUS ***
+pln Total items: #count$ units.
+end
+`.trim());
+
+    const run = vm.runUntilHalt(500);
+
+    expect(run.status).toBe(vmStatus.halted);
+    expect(vm.outputText).toBe("*** STATUS ***\nTotal items: 2 units.\n");
+  });
+
   it("uses configured char code encodings for interpolation", () => {
     const parse = Parser.parse(`
 :start

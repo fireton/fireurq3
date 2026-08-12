@@ -92,7 +92,7 @@ end
       return;
     }
 
-    expect(print.textExpression.rawText).toBe('"ok"????');
+    expect(print.textExpression.rawText).toBe('"ok" ????');
   });
 
   it("parses goto proc and btn", () => {
@@ -122,6 +122,30 @@ goto next
     }
 
     expect(print.textExpression.rawText).toBe("Привет, мир. Пока!");
+  });
+
+  it("preserves source spacing in print raw tails", () => {
+    const parse = Parser.parse("pln *** STATUS ***\npln Total items: #count$ units.");
+    const first = parse.program.lines[0]!.statements[0];
+    const second = parse.program.lines[1]!.statements[0];
+
+    expect(first?.kind).toBe("PrintStatement");
+    expect(second?.kind).toBe("PrintStatement");
+    if (first?.kind !== "PrintStatement" || second?.kind !== "PrintStatement") {
+      return;
+    }
+
+    expect(first.textExpression.kind).toBe("RawTextExpression");
+    expect(second.textExpression.kind).toBe("RawTextExpression");
+    if (
+      first.textExpression.kind !== "RawTextExpression" ||
+      second.textExpression.kind !== "RawTextExpression"
+    ) {
+      return;
+    }
+
+    expect(first.textExpression.rawText).toBe("*** STATUS ***");
+    expect(second.textExpression.rawText).toBe("Total items: #count$ units.");
   });
 
   it("parses email punctuation in raw print tails", () => {

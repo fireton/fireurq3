@@ -70,6 +70,7 @@ Implemented runtime bridges/behavior:
 - `use_...` label invocation API with proc-like return
 - print raw tails preserve literal quotes (`pln "done"` prints `"done"`)
 - raw print/button tails preserve plain punctuation such as `@` (`pln test@example.com`)
+- raw print/button tails preserve source spacing around punctuation and interpolations
 - unsupported commands are parsed as warning + no-op (including `%include`-style macro lines)
 
 Not implemented yet:

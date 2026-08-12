@@ -73,6 +73,9 @@ Out of scope for this stage:
   - Unescaped text in some command tails is allowed by command grammar (legacy-like), but parser normalizes into string nodes where applicable.
   - Raw print tails preserve literal quotes; `pln "done"` prints `"done"`.
   - Raw print/button tails also preserve plain punctuation such as `@` in `pln test@example.com`.
+  - Raw tails preserve source spacing between tokens. For example,
+    `pln *** КОНЕЦ ***` and `pln Погибли #deaths$ раз.` retain the spaces around
+    the word and interpolation when rendered.
 
 ## 4. Script Structure
 

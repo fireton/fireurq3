@@ -67,7 +67,9 @@ export class QuestScenarioHarness {
       const button = resolveButton(vm, step.pick);
       pickedCaptions.push(button.caption);
       if (!vm.chooseButton(button.id)) {
-        throw new Error(`Failed to choose button '${button.caption}' (${button.id}).`);
+        throw new Error(
+          `Failed to choose button '${button.caption}' (${button.id}) targeting '${button.target}'.`
+        );
       }
 
       vm.runUntilWaitOrHalt(scenario.maxInstructionsPerRun ?? 10_000);
@@ -200,7 +202,10 @@ function assertCheckpoint(vm: VirtualMachine, checkpoint?: QuestCheckpoint): voi
 
   if (checkpoint.hasErrorDiagnostics !== undefined) {
     const actualHasErrors = vm.context.diagnostics.items.some((item) => item.severity === "error");
-    expect(actualHasErrors).toBe(checkpoint.hasErrorDiagnostics);
+    expect(
+      actualHasErrors,
+      vm.context.diagnostics.items.map((item) => `${item.code}: ${item.message}`).join("\n")
+    ).toBe(checkpoint.hasErrorDiagnostics);
   }
 }
 

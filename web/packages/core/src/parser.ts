@@ -223,7 +223,7 @@ export class Parser {
       return { label: null, consumesLine: false };
     }
 
-    const parts: string[] = [];
+    const parts: Token[] = [];
     const start = this.current.span.start;
     let end = start;
 
@@ -234,7 +234,7 @@ export class Parser {
       }
 
       const token = this.nextToken();
-      parts.push(token.text);
+      parts.push(token);
       end = token.span.end;
     }
 
@@ -748,7 +748,7 @@ export class Parser {
   }
 
   private parseVariableNameUntilEquals(expectedEqualsMessage: string): string {
-    const parts: string[] = [];
+    const parts: Token[] = [];
 
     while (
       this.current.kind !== tokenKind.equals &&
@@ -763,7 +763,7 @@ export class Parser {
         }
       }
 
-      parts.push(this.nextToken().text);
+      parts.push(this.nextToken());
     }
 
     this.expect(tokenKind.equals, expectedEqualsMessage);
@@ -781,12 +781,12 @@ export class Parser {
 
   private parseIdentifierLikeExpression(): IdentifierExpressionSyntax {
     const start = this.current.span.start;
-    const parts: string[] = [];
+    const parts: Token[] = [];
     let end = start;
 
     while (isIdentifierLikeInExpression(this.current.kind)) {
       const token = this.nextToken();
-      parts.push(token.text);
+      parts.push(token);
       end = token.span.end;
     }
 
@@ -813,7 +813,7 @@ export class Parser {
   }
 
   private parseRawTextExpression(until?: TokenKind): RawTextExpressionSyntax {
-    const parts: string[] = [];
+    const parts: Token[] = [];
     const start = this.current.span.start;
     let end = start;
 
@@ -831,7 +831,7 @@ export class Parser {
       }
 
       const token = this.nextToken();
-      parts.push(token.text);
+      parts.push(token);
       end = token.span.end;
     }
 
@@ -951,51 +951,36 @@ function isWord(token: Token, word: string): boolean {
   return token.text.localeCompare(word, undefined, { sensitivity: "accent" }) === 0;
 }
 
-function reconstructRawText(parts: string[]): string {
+function reconstructRawText(parts: Token[]): string {
   let result = "";
+  let previous: Token | null = null;
 
   for (const part of parts) {
-    if (part.length === 0) {
+    if (part.text.length === 0) {
       continue;
     }
 
     if (result.length === 0) {
-      result = part;
+      result = part.text;
+      previous = part;
       continue;
     }
 
-    if (needsSpaceBetween(result[result.length - 1]!, part[0]!)) {
-      result += " ";
+    if (previous) {
+      if (previous.span.end.line === part.span.start.line) {
+        const sourceGap = part.span.start.column - previous.span.end.column - 1;
+        if (sourceGap > 0) {
+          result += " ".repeat(sourceGap);
+        }
+      } else {
+        // DOS continuation lines are joined by one logical space.
+        result += " ";
+      }
     }
 
-    result += part;
+    result += part.text;
+    previous = part;
   }
 
   return result;
-}
-
-function needsSpaceBetween(left: string, right: string): boolean {
-  if (left === "@" || right === "@") {
-    return false;
-  }
-
-  if (right === "," || right === "." || right === "!" || right === "?" || right === ":" || right === ";") {
-    return false;
-  }
-
-  if (left === "(" || left === "[" || left === "{") {
-    return false;
-  }
-
-  if (left === "," || left === "." || left === "!" || left === "?" || left === ":" || left === ";") {
-    if (left === "." && /[a-z0-9_-]/i.test(right)) {
-      return false;
-    }
-
-    return true;
-  }
-
-  const leftWord = /[\p{L}\p{N}_]/u.test(left);
-  const rightWord = /[\p{L}\p{N}_]/u.test(right);
-  return leftWord && rightWord;
 }

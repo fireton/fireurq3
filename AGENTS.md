@@ -48,6 +48,8 @@ If implementation changes behavior, update `docs/Spec.md` and `README.md` in the
   - physical lines starting with optional spaces/tabs then `_` continue previous logical line.
 - `p/pln/print/println` parse DOS-style raw line tail text.
   - Literal quotes in print raw tails are preserved; `pln "done"` outputs `"done"`, not `done`.
+  - Source spacing inside raw tails is preserved, including spaces around
+    punctuation and interpolation markers.
 - `btn` parses DOS-style raw target and raw caption tails.
 
 ## 5. Runtime/VM Rules
