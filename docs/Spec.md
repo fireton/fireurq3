@@ -215,7 +215,15 @@ Required API:
 
 ## 8.3 Runtime timing
 
-- Interpolations are expanded at runtime before executing the target statement.
+- DOS physical continuation lines are merged before command structure is
+  identified. A physical continuation line begins with optional spaces/tabs
+  followed by `_`.
+- After continuation merging, literal `&` boundaries and literal
+  `if` / `then` / `else` branches identify the leaf commands that may execute.
+- Every leaf command is retained as a complete runtime template, including its
+  potential command name, assignment target, and arguments.
+- Interpolations are expanded at runtime before executing each selected leaf
+  command.
 - Expansion result of each `#...$` is converted to string using URQL coercion rules and inserted into surrounding text.
 - Expansion is repeated until no interpolation markers remain in the statement, or a safety cap is reached.
 
@@ -233,31 +241,68 @@ Safety cap:
 
 ## 8.5 Post-expansion execution mode (single-statement dynamic execution)
 
-After expansion, resulting text is parsed/executed as exactly one URQL statement in a restricted mode:
+Interpolation may assemble every part of a leaf command, not only a command
+argument. This includes the command name, assignment target, and arguments.
+After all interpolations, including nested interpolations, have expanded, the
+resulting text is parsed/executed as exactly one URQL command in a restricted
+mode:
 
-- Parse exactly one statement.
-- Reject trailing tokens.
-- Allow only non-structural commands.
-- Reject structural constructs (`if`, labels, `goto`, `proc`, `end`, loops, returns, and any future control-flow forms).
+- Parse exactly one command and reject trailing tokens.
+- Allow any supported non-structural command, including control-transfer commands
+  such as `goto`, `proc`, and `end`.
+- Reject labels.
+- Reject dynamically synthesized structural `if` / `then` / `else` constructs.
+- Reject dynamically synthesized `&` command chains.
+- Reject any future syntax that creates multiple commands or changes the
+  structural topology of the already parsed source.
+
+Structural `if` / `then` / `else` and `&` may still appear literally in the
+original source. Each command inside their already parsed branches or chain
+segments may independently be assembled from interpolations. Expansion cannot
+introduce new branches or chain segments.
+
+Conceptual execution order:
+
+1. Merge physical `_` continuation lines into logical source lines.
+2. Identify labels and literal `&` / `if` / `then` / `else` structure.
+3. Select a leaf command according to normal control-flow semantics.
+4. Expand all nested interpolations in that complete command template.
+5. Parse the expanded text as one command and execute it.
 
 If restricted-parse fails:
 
 - Emit diagnostic.
 - Statement is treated as no-op.
 
-This guarantees interpolation cannot synthesize control flow or alter program structure.
+This guarantees interpolation can synthesize one complete command, including a
+single transfer of control, but cannot create new branches, labels, or command
+chains.
 
 ## 8.6 AST and IR representation
 
-Interpolated text arguments are represented as templates:
+Interpolated commands and text arguments are represented as templates:
 
 - `LiteralText`
 - `EmbeddedExpression`
 
-Compilation rule:
+Compilation rules:
 
-- Embedded expression parts are parsed into expression AST and compiled into expression IR once.
-- Runtime expansion evaluates precompiled expression IR and materializes final string.
+- The template parser preserves nested interpolation content recursively.
+- At runtime, innermost interpolation content is materialized first, then parsed
+  and evaluated as an expression. Its result participates in materializing the
+  containing interpolation.
+- Implementations may precompile interpolation expressions whose text is fully
+  static, provided this optimization is behaviorally identical to runtime
+  parsing and does not prevent nested interpolation from assembling an outer
+  expression.
+- DOS `_` continuations are merged, and structural `if` branches and literal
+  `&` chain boundaries are identified, before runtime expansion.
+- Each leaf command is stored as a complete command template rather than as a
+  statically fixed opcode with only selected interpolated operands.
+- Implementations may compile an interpolation-free leaf command directly as
+  an optimization; it must retain the same execution semantics.
+- A materialized dynamic command is executed through the restricted
+  single-command path described in 8.5.
 
 ## 8.7 Numeric/string formatting in interpolation
 
@@ -450,11 +495,12 @@ DOS_URQ-aligned:
 - `&` command chaining
 - `#...$` runtime interpolation behavior
 
-FireURQ-aligned (expression behavior only):
+FireURQ-aligned:
 
 - `<>` supported
 - String arithmetic behavior
-- Operator-local substitution model (no cross-statement code generation)
+- Single-command substitution model: interpolation may assemble a whole command,
+  but cannot generate structural `if` branches, labels, or `&` command chains.
 
 ## 15. Assumptions (explicit defaults for missing/ambiguous parts)
 
@@ -469,7 +515,8 @@ FireURQ-aligned (expression behavior only):
 7. `end` at top-level halts execution.
 8. `btn` target is resolved at runtime; unknown target chosen by user results in warning + no jump.
 9. Command registry governs extensibility; unknown commands become parser diagnostics (warning in permissive mode, error in strict mode).
-10. Dynamic single-statement execution whitelist includes assignment, `instr`, `p`, `pln`, `btn`, `goto`, `proc`, `end`, `perkill`, `invkill`, `inv+`, `inv-`.
+10. Dynamic single-command execution allows every supported command except
+    structural `if` / `then` / `else`; it rejects labels and `&` command chains.
 
 ## 16. Future Extensions (non-MVP)
 

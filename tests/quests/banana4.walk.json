@@ -1,0 +1,190 @@
+{
+  "scenarios": [
+    {
+      "name": "banana4_win",
+      "scriptPath": "games/banana4/banana4.dos.qst",
+      "encodingName": "auto",
+      "maxInstructionsPerRun": 10000,
+      "initialCheckpoint": {
+        "status": "WaitingForChoice",
+        "outputContains": ["БАНАН 4"]
+      },
+      "steps": [
+        { "pick": { "caption": "Начать игру" } },
+        { "pick": { "caption": "Попытаться открыть дверь" } },
+        { "pick": { "caption": "Подойти к рабочему месту" } },
+        { "pick": { "caption": "Осмотреть дозиметр" } },
+        { "pick": { "caption": "Осмотреть калибровочное место" } },
+        { "pick": { "caption": "Установить ноль в освинцованной камере" } },
+        { "pick": { "caption": "Осмотреть банан" } },
+        { "pick": { "caption": "Применить банан здесь" } },
+        { "pick": { "caption": "Закрепить банан в держателе" } },
+        { "pick": { "caption": "Отойти от рабочего места" } },
+        { "pick": { "caption": "Посмотреть на реактор" } },
+        { "pick": { "caption": "Начать измерение контуров" } },
+        { "pick": { "caption": "Измерить центральный контур" } },
+        { "pick": { "caption": "Перейти к рычагам остановки" } },
+        { "pick": { "caption": "Дёрнуть центральный рычаг" } },
+        { "pick": { "caption": "Выйти из лаборатории" } }
+      ],
+      "finalCheckpoint": {
+        "status": "Halted",
+        "numberVariables": { "safe": 1, "reactor_stopped": 1 },
+        "outputContains": ["БЕЗОПАСНЫЙ КОНТУР ПОДТВЕРЖДЁН", "ХОРОШИЙ КОНЕЦ"],
+        "hasErrorDiagnostics": false
+      }
+    },
+    {
+      "name": "banana4_eaten_trap",
+      "scriptPath": "games/banana4/banana4.dos.qst",
+      "encodingName": "auto",
+      "steps": [
+        { "pick": { "caption": "Начать игру" } },
+        { "pick": { "caption": "Осмотреть банан" } },
+        { "pick": { "caption": "Съесть банан" } },
+        { "pick": { "caption": "Подойти к рабочему месту" } },
+        { "pick": { "caption": "Осмотреть дозиметр" } },
+        { "pick": { "caption": "Прочитать плакат на стене" } },
+        { "pick": { "caption": "Откалибровать дозиметр на глаз" } },
+        { "pick": { "caption": "Поискать другой источник" } },
+        { "pick": { "caption": "Поискать другой источник" } },
+        { "pick": { "caption": "Поискать другой источник" } },
+        { "pick": { "caption": "Отойти от рабочего места" } },
+        { "pick": { "caption": "Ждать конца" } },
+        { "pick": { "caption": "Попробовать снова" } }
+      ],
+      "finalCheckpoint": {
+        "status": "WaitingForChoice",
+        "numberVariables": { "deaths": 1, "banana_state": 0 },
+        "outputContains": ["Ожидание проходит спокойно"],
+        "hasErrorDiagnostics": false
+      }
+    },
+    {
+      "name": "banana4_phone_is_harmless",
+      "scriptPath": "games/banana4/banana4.dos.qst",
+      "encodingName": "auto",
+      "steps": [
+        { "pick": { "caption": "Начать игру" } },
+        { "pick": { "caption": "Осмотреть банан" } },
+        { "pick": { "caption": "Применить банан здесь" } }
+      ],
+      "finalCheckpoint": {
+        "status": "WaitingForChoice",
+        "numberVariables": { "deaths": 0, "banana_state": 0 },
+        "outputContains": ["Связь отсутствует полностью"],
+        "hasErrorDiagnostics": false
+      }
+    },
+    {
+      "name": "banana4_eat_mounted_reference",
+      "scriptPath": "games/banana4/banana4.dos.qst",
+      "encodingName": "auto",
+      "steps": [
+        { "pick": { "caption": "Начать игру" } },
+        { "pick": { "caption": "Подойти к рабочему месту" } },
+        { "pick": { "caption": "Осмотреть дозиметр" } },
+        { "pick": { "caption": "Осмотреть калибровочное место" } },
+        { "pick": { "caption": "Установить ноль в освинцованной камере" } },
+        { "pick": { "caption": "Осмотреть банан" } },
+        { "pick": { "caption": "Применить банан здесь" } },
+        { "pick": { "caption": "Закрепить банан в держателе" } },
+        { "pick": { "caption": "Осмотреть банан в держателе" } },
+        { "pick": { "caption": "Съесть банан" } }
+      ],
+      "finalCheckpoint": {
+        "status": "WaitingForChoice",
+        "numberVariables": {
+          "banana_state": 2,
+          "banana_mounted": 0,
+          "cal_state": 0
+        },
+        "outputContains": [
+          "СРАВНИТЕЛЬНЫЙ РЕЖИМ ВКЛЮЧЁН",
+          "ИСТОЧНИК УДАЛЁН",
+          "СРАВНИТЕЛЬНЫЙ РЕЖИМ СБРОШЕН"
+        ],
+        "hasErrorDiagnostics": false
+      }
+    },
+    {
+      "name": "banana4_one_safe_scan_then_eat_win",
+      "scriptPath": "games/banana4/banana4.dos.qst",
+      "encodingName": "auto",
+      "steps": [
+        { "pick": { "caption": "Начать игру" } },
+        { "pick": { "caption": "Попытаться открыть дверь" } },
+        { "pick": { "caption": "Подойти к рабочему месту" } },
+        { "pick": { "caption": "Осмотреть дозиметр" } },
+        { "pick": { "caption": "Осмотреть калибровочное место" } },
+        { "pick": { "caption": "Установить ноль в освинцованной камере" } },
+        { "pick": { "caption": "Осмотреть банан" } },
+        { "pick": { "caption": "Применить банан здесь" } },
+        { "pick": { "caption": "Закрепить банан в держателе" } },
+        { "pick": { "caption": "Отойти от рабочего места" } },
+        { "pick": { "caption": "Посмотреть на реактор" } },
+        { "pick": { "caption": "Начать измерение контуров" } },
+        { "pick": { "caption": "Измерить центральный контур" } },
+        { "pick": { "caption": "Осмотреть банан в держателе" } },
+        { "pick": { "caption": "Съесть банан" } },
+        { "pick": { "caption": "Перейти к рычагам остановки" } },
+        { "pick": { "caption": "Дёрнуть центральный рычаг" } },
+        { "pick": { "caption": "Выйти из лаборатории" } }
+      ],
+      "finalCheckpoint": {
+        "status": "Halted",
+        "numberVariables": {
+          "safe": 1,
+          "banana_state": 2,
+          "cal_state": 0,
+          "reactor_stopped": 1
+        },
+        "outputContains": [
+          "БЕЗОПАСНЫЙ КОНТУР ПОДТВЕРЖДЁН",
+          "РЕЗУЛЬТАТ СОХРАНЁН",
+          "ХОРОШИЙ КОНЕЦ"
+        ],
+        "hasErrorDiagnostics": false
+      }
+    },
+    {
+      "name": "banana4_all_scans_then_eat_win",
+      "scriptPath": "games/banana4/banana4.dos.qst",
+      "encodingName": "auto",
+      "steps": [
+        { "pick": { "caption": "Начать игру" } },
+        { "pick": { "caption": "Попытаться открыть дверь" } },
+        { "pick": { "caption": "Подойти к рабочему месту" } },
+        { "pick": { "caption": "Осмотреть дозиметр" } },
+        { "pick": { "caption": "Осмотреть калибровочное место" } },
+        { "pick": { "caption": "Установить ноль в освинцованной камере" } },
+        { "pick": { "caption": "Осмотреть банан" } },
+        { "pick": { "caption": "Применить банан здесь" } },
+        { "pick": { "caption": "Закрепить банан в держателе" } },
+        { "pick": { "caption": "Отойти от рабочего места" } },
+        { "pick": { "caption": "Посмотреть на реактор" } },
+        { "pick": { "caption": "Начать измерение контуров" } },
+        { "pick": { "caption": "Измерить левый контур" } },
+        { "pick": { "caption": "Начать измерение контуров" } },
+        { "pick": { "caption": "Измерить центральный контур" } },
+        { "pick": { "caption": "Начать измерение контуров" } },
+        { "pick": { "caption": "Измерить правый контур" } },
+        { "pick": { "caption": "Осмотреть банан в держателе" } },
+        { "pick": { "caption": "Съесть банан" } },
+        { "pick": { "caption": "Перейти к рычагам остановки" } },
+        { "pick": { "caption": "Дёрнуть центральный рычаг" } },
+        { "pick": { "caption": "Выйти из лаборатории" } }
+      ],
+      "finalCheckpoint": {
+        "status": "Halted",
+        "numberVariables": {
+          "safe": 1,
+          "banana_state": 2,
+          "reactor_stopped": 1
+        },
+        "outputContains": ["РЕЗУЛЬТАТ СОХРАНЁН", "ХОРОШИЙ КОНЕЦ"],
+        "hasErrorDiagnostics": false
+      }
+    }
+  ]
+}

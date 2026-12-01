@@ -1,0 +1,793 @@
+:0
+deaths=0
+pln БАНАН 4
+pln
+pln Игра о технике безопасности, личной ответственности и калии-40.
+pln
+btn start,Начать игру
+end
+
+:start
+invkill
+inv+ Банан
+power=20
+door_seen=0
+terminal_seen=0
+stop_seen=0
+dose_seen=0
+poster_seen=0
+cal_seen=0
+zero_state=0
+cal_state=0
+banana_state=0
+banana_mounted=0
+bc="Осмотреть банан"
+rewrapped=0
+pulp_test=0
+by_eye=0
+alt_search=0
+mash_seen=0
+mash_cal=0
+scan_left=0
+scan_center=0
+scan_right=0
+scans=0
+safe=0
+reactor_stopped=0
+warn50=0
+warn75=0
+warn90=0
+goto main
+
+:status
+pln
+pln Мощность реактора: #power$%.
+if power<50 then pln Голубое сияние за защитным стеклом пока сохраняет деликатный оттенок.
+if power>=50 and power<75 then pln Сирена стала настойчивее. Она явно считает, что уже проявила достаточно терпения.
+if power>=75 and power<90 then pln Голубой свет заметно ярче. Лаборатория приобретает незаслуженно торжественный вид.
+if power>=90 then pln Пол слегка дрожит. Терминал рекомендует немедленно перестать читать терминал.
+end
+
+:tick
+power=power+3
+if power>=50 and warn50=0 then pln Сирена переходит на более убедительный тон.&warn50=1
+if power>=75 and warn75=0 then pln За стеклом становится светлее. Это не улучшение.&warn75=1
+if power>=90 and warn90=0 then pln Пол начинает дрожать. Реактор близок к профессиональному выгоранию.&warn90=1
+end
+
+:main
+doomed_ready=0
+if banana_state=2 and by_eye=1 and alt_search>=3 then doomed_ready=1
+if banana_state=1 and pulp_test=1 and rewrapped=1 then doomed_ready=1
+if banana_state=3 and mash_seen=1 and mash_cal=1 then doomed_ready=1
+proc status
+if reactor_stopped then goto main_stopped
+pln Дверь заблокирована. Над ней написано: ДО ОСТАНОВКИ РЕАКТОРА НЕ ОТКРЫВАТЬ. Система следует инструкции.
+pln Реактор набирает мощность. На полной мощности он взорвётся. Чтобы выйти, вам придётся его остановить.
+if banana_state=0 then pln У вас есть банан. Вам очень хочется есть.
+if banana_state=1 then pln У вас есть очищенный банан и кожура. Это уже не совсем то, что было нужно лаборатории.
+if banana_state=2 then pln Банана у вас больше нет. Голод, к сожалению, остался.
+if banana_state=3 then pln У вас есть банановое пюре. Приборы относятся к нему без прежнего уважения.
+pln
+if door_seen=0 and doomed_ready=0 then btn act_door,Попытаться открыть дверь
+if door_seen=1 and doomed_ready=0 then btn act_go_reactor,Посмотреть на реактор
+if doomed_ready=1 and banana_state=1 then btn act_despair,Пасть духом
+if doomed_ready=1 and banana_state<>1 then btn act_wait_end,Ждать конца
+btn act_go_terminal,Подойти к аварийному терминалу
+btn act_go_work,Подойти к рабочему месту
+if banana_state=0 or banana_state=1 then btn banana_main,#%bc$
+end
+
+:main_stopped
+pln Реактор остановлен. Над дверью горит надпись: МОЖНО ОТКРЫВАТЬ. Система безопасности выглядит слегка разочарованной.
+btn finish,Выйти из лаборатории
+if banana_state=0 or banana_state=1 then btn banana_final,#%bc$
+end
+
+:act_door
+proc tick
+if power>=100 then goto death_boom
+goto door_result
+:door_result
+door_seen=1
+pln Вы нажимаете на ручку. Дверь не открывается. Электронный замок сообщает, что это связано с реактором, а не с качеством нажатия.
+goto main
+
+:act_go_terminal
+proc tick
+if power>=100 then goto death_boom
+goto terminal
+
+:act_go_work
+proc tick
+if power>=100 then goto death_boom
+goto work
+
+:act_go_reactor
+proc tick
+if power>=100 then goto death_boom
+goto reactor
+
+:terminal
+proc status
+pln Аварийный терминал предлагает несколько способов вмешаться в происходящее. Большинство из них напечатано красным.
+if stop_seen=0 then btn act_try_stop,Попытаться остановить реактор штатно
+if stop_seen=1 then btn act_pull_early,Дёрнуть рычаг ручной остановки
+if terminal_seen=0 then btn act_terminal_status,Изучить состояние реактора
+if terminal_seen=1 then btn act_all_buttons,Нажать все кнопки одновременно
+btn main,Отойти от терминала
+if banana_state=0 or banana_state=1 then btn banana_terminal,#%bc$
+if banana_state=2 or banana_state=3 then if terminal_seen=1 then btn act_purge,Включить аварийную продувку
+end
+
+:act_try_stop
+proc tick
+if power>=100 then goto death_boom
+goto try_stop_result
+:try_stop_result
+stop_seen=1
+pln Терминал отклоняет команду.
+pln РУЧНАЯ ОСТАНОВКА: ОПРЕДЕЛИТЕ БЕЗОПАСНЫЙ КОНТУР ОТКАЛИБРОВАННЫМ ДОЗИМЕТРОМ.
+pln Формулировка достаточно ясна, чтобы не помогать.
+goto terminal
+
+:act_terminal_status
+proc tick
+if power>=100 then goto death_boom
+goto terminal_status_result
+:terminal_status_result
+terminal_seen=1
+pln Реактор исправен, если не считать постоянного роста мощности и скорого взрыва. Терминал классифицирует это как отклонение от нормы.
+goto terminal
+
+:act_pull_early
+proc tick
+if power>=100 then goto death_boom
+goto death_pull_early
+:death_pull_early
+pln Вы дёргаете рычаг, не зная, к какому контуру он подключён.
+pln Рычаг открывает слив охлаждения. Это был неправильный контур. Образовательная ценность опыта сохраняется недолго.
+goto death_menu
+
+:act_all_buttons
+proc tick
+if power>=100 then goto death_boom
+goto death_all_buttons
+:death_all_buttons
+pln Вы нажимаете все кнопки одновременно.
+pln Терминал принимает это за команду высшей квалификации и отключает ограничения. Название нового режима вам уже не успевают показать.
+goto death_menu
+
+:act_purge
+proc tick
+if power>=100 then goto death_boom
+goto death_purge
+:death_purge
+pln Вы включаете аварийную продувку, находясь внутри лаборатории.
+pln Насосы выкачивают из помещения загрязнённый воздух вместе с пригодным для дыхания. Процедура признана успешной.
+goto death_menu
+
+:work
+proc status
+pln На рабочем месте лежит дозиметр. Рядом находятся калибровочная установка, служебный плакат и освинцованный шкаф для отходов.
+if banana_state=2 then goto work_eaten
+if banana_state=3 then goto work_mashed
+if dose_seen=0 then btn act_dose,Осмотреть дозиметр
+if dose_seen=1 and cal_seen=0 then btn act_cal_seen,Осмотреть калибровочное место
+if cal_seen=1 then btn calibration,Заняться калибровкой
+if poster_seen=0 then btn act_poster,Прочитать плакат на стене
+if poster_seen=1 then btn act_waste,Заглянуть в шкаф для отходов
+btn main,Отойти от рабочего места
+if banana_state=0 or banana_state=1 then btn banana_work,#%bc$
+end
+
+:work_eaten
+if dose_seen=0 then btn act_dose,Осмотреть дозиметр
+if dose_seen=1 and by_eye=0 then btn act_by_eye,Откалибровать дозиметр на глаз
+if poster_seen=0 then btn act_poster,Прочитать плакат на стене
+if poster_seen=1 and alt_search<3 then btn act_alt_source,Поискать другой источник
+if dose_seen=1 then btn act_self_source,Использовать себя как источник
+btn main,Отойти от рабочего места
+end
+
+:work_mashed
+if mash_seen=0 then btn act_mash_seen,Осмотреть банановое пюре
+if mash_cal=0 then btn act_mash_cal,Откалибровать дозиметр по пюре
+btn act_waste,Спрятаться в шкафу для отходов
+btn main,Отойти от рабочего места
+end
+
+:act_dose
+proc tick
+if power>=100 then goto death_boom
+goto dose_result
+:dose_result
+dose_seen=1
+pln Дозиметр включается и выводит сообщение:
+pln КАЛИБРОВКА СБРОШЕНА. УСТАНОВИТЕ НОЛЬ. ПОДАЙТЕ СЛАБЫЙ КОНТРОЛЬНЫЙ ИСТОЧНИК.
+pln Прибор хорошо понимает, что требуется. Исполнение он оставляет вам.
+goto work
+
+:act_poster
+proc tick
+if power>=100 then goto death_boom
+goto poster_result
+:poster_result
+poster_seen=1
+pln БАНАНОВЫЙ ЭКВИВАЛЕНТ ДОЗЫ
+pln Бананы содержат радиоактивный калий-40.
+pln Один съеденный банан даёт примерно одну десятую микрозиверта.
+pln Это очень мало. Если только вы не банан.
+goto work
+
+:act_cal_seen
+proc tick
+if power>=100 then goto death_boom
+goto cal_seen_result
+:cal_seen_result
+cal_seen=1
+pln В установке есть освинцованная камера для нуля и складной держатель источника. Держатель прикреплён к дозиметру.
+pln Инженеры предусмотрели всё, кроме самого источника.
+goto calibration
+
+:act_waste
+proc tick
+if power>=100 then goto death_boom
+goto death_waste
+:death_waste
+pln Вы забираетесь в освинцованный шкаф и закрываете дверцу.
+pln От излучения он защищает превосходно. Автоматический пресс внутри предназначен для решения другой задачи.
+goto death_menu
+
+:calibration
+proc status
+if zero_state=0 then pln Дозиметру нужен ноль. Установка предлагает стол и освинцованную камеру. Один вариант явно предназначен для этого.
+if zero_state>0 and cal_state=0 then pln Нулевая точка записана. Теперь прибор требует слабый контрольный источник.
+if cal_state=1 then pln Дозиметр откалиброван. Целый банан закреплён в складном держателе на постоянном расстоянии от датчика.
+if cal_state=2 then pln Дозиметр сообщает об успешной калибровке. Его уверенность производит хорошее впечатление.
+if zero_state=0 then btn act_zero_lead,Установить ноль в освинцованной камере
+if zero_state=0 then btn act_zero_table,Установить ноль прямо на столе
+if zero_state>0 and cal_state>0 then btn act_go_reactor,Проверить реактор дозиметром
+btn work,Отойти от прибора
+if banana_state=0 or banana_state=1 then btn banana_cal,#%bc$
+end
+
+:act_zero_lead
+proc tick
+if power>=100 then goto death_boom
+goto zero_lead_result
+:zero_lead_result
+zero_state=1
+pln Вы помещаете дозиметр в освинцованную камеру и устанавливаете ноль. Прибор молчит, что в данном случае считается точностью.
+goto calibration
+
+:act_zero_table
+proc tick
+if power>=100 then goto death_boom
+goto zero_table_result
+:zero_table_result
+zero_state=2
+pln Вы устанавливаете ноль прямо на столе. Дозиметр принимает окружающий фон за отсутствие излучения.
+pln Это быстро, удобно и почти наверняка имеет последствия.
+goto calibration
+
+:act_by_eye
+proc tick
+if power>=100 then goto death_boom
+goto by_eye_result
+:by_eye_result
+by_eye=1
+cal_state=2
+pln Вы настраиваете дозиметр на глаз. Прибор просит числовое значение. Вы вводите уверенность.
+pln Калибровка принята. Уверенность составила 100%.
+goto work
+
+:act_alt_source
+proc tick
+if power>=100 then goto death_boom
+goto alt_source_result
+:alt_source_result
+alt_search=alt_search+1
+if alt_search=1 then pln Вы проверяете сигнальную лампу. Она является источником света и административного давления, но не подходит для калибровки.
+if alt_search=2 then pln Вы снимаете дымовой датчик. Он готов обнаруживать дым, однако отказывается изображать банан.
+if alt_search=3 then pln Ваши часы содержат светящийся циферблат. Дозиметр считает его слишком интересным. Других источников лаборатория не предлагает.
+goto work
+
+:act_self_source
+proc tick
+if power>=100 then goto death_boom
+goto death_self_source
+:death_self_source
+pln Вы используете в качестве контрольного источника себя.
+pln Система признаёт вас радиоактивным отходом, помещает в шкаф и запускает пресс. Формально возражений нет.
+goto death_menu
+
+:act_mash_seen
+proc tick
+if power>=100 then goto death_boom
+goto mash_seen_result
+:mash_seen_result
+mash_seen=1
+pln Пюре слабо радиоактивно, бесформенно и находится преимущественно между кнопками дозиметра. Это затрудняет повторное использование.
+goto work
+
+:act_mash_cal
+proc tick
+if power>=100 then goto death_boom
+goto mash_cal_result
+:mash_cal_result
+mash_cal=1
+cal_state=2
+pln Вы размазываете пюре по держателю. Дозиметр выбирает среднее значение между калием, толщиной слоя и вашим оптимизмом.
+pln Калибровка завершена.
+goto work
+
+:reactor
+proc status
+pln Исследовательский реактор находится за защитным стеклом. Голубое сияние выглядит спокойно. Приборы с ним не согласны.
+if cal_state=0 and safe=0 then btn act_measure_bad,Измерить реактор неисправным дозиметром
+if cal_state>0 and scans<3 then btn scan_menu,Начать измерение контуров
+if scans>0 then btn levers,Перейти к рычагам остановки
+if scans=0 then btn act_open_shield,Открыть защитный экран
+btn main,Вернуться в лабораторию
+if banana_state=0 or banana_state=1 then btn banana_reactor,#%bc$
+end
+
+:act_measure_bad
+proc tick
+if power>=100 then goto death_boom
+goto measure_bad_result
+:measure_bad_result
+pln Вы направляете неисправный дозиметр на реактор. Экран показывает ноль, затем восемь, затем часть инструкции по утилизации прибора.
+pln Вы не выбираете контур по показанию с неопределившимися единицами.
+goto reactor
+
+:act_open_shield
+proc tick
+if power>=100 then goto death_boom
+goto death_open_shield
+:death_open_shield
+pln Вы открываете защитный экран и удерживаете кнопку, пока автоматика пытается исправить ваше решение.
+pln Дозиметр сообщает о смертельной дозе первым. Организм подтверждает измерение несколько позже.
+goto death_menu
+
+:scan_menu
+pln Дозиметр готов сравнить три контура. Голубой свет отражается в его экране с видом независимого эксперта.
+if scan_left=0 then btn act_scan_left,Измерить левый контур
+if scan_center=0 then btn act_scan_center,Измерить центральный контур
+if scan_right=0 then btn act_scan_right,Измерить правый контур
+if banana_state=0 or banana_state=1 then btn banana_contours,#%bc$
+end
+
+:act_scan_left
+proc tick
+if power>=100 then goto death_boom
+goto scan_left_result
+:scan_left_result
+scan_left=1
+scans=scans+1
+if cal_state=1 then pln Левый контур: 88 банановых эквивалентов в час. Дозиметр предлагает уважать дистанцию.
+if cal_state<>1 then pln Левый контур: 0,4 бананового эквивалента в час. Показание выглядит почти дружелюбно.
+goto reactor
+
+:act_scan_center
+proc tick
+if power>=100 then goto death_boom
+goto scan_center_result
+:scan_center_result
+scan_center=1
+scans=scans+1
+if cal_state=1 then safe=1&pln Центральный контур: 0,8 банана в час. БЕЗОПАСНЫЙ КОНТУР ПОДТВЕРЖДЁН.
+if cal_state<>1 then pln Центральный контур: 192 банановых эквивалента в час. Даже неисправный прибор умеет быть категоричным.
+goto reactor
+
+:act_scan_right
+proc tick
+if power>=100 then goto death_boom
+goto scan_right_result
+:scan_right_result
+scan_right=1
+scans=scans+1
+if cal_state=1 then pln Правый контур: 310 банановых эквивалентов в час. Экран рекомендует не развивать отношения.
+if cal_state<>1 then pln Правый контур: 0,2 бананового эквивалента в час. Дозиметр одобрительно мигает.
+goto reactor
+
+:levers
+proc status
+pln Перед вами три рычага. Показания есть только для измеренных контуров.
+btn act_lever_left,Дёрнуть левый рычаг
+btn act_lever_center,Дёрнуть центральный рычаг
+btn act_lever_right,Дёрнуть правый рычаг
+if banana_state=0 or banana_state=1 then btn banana_levers,#%bc$
+end
+
+:act_lever_left
+proc tick
+if power>=100 then goto death_boom
+goto lever_left_result
+:lever_left_result
+if scan_left=0 then goto lever_unmeasured
+pln Вы выбираете контур с показанием 88 бананов в час. Возможно, вы решили, что большое число означает надёжность.
+pln Рычаг останавливает вентиляцию. Температура активной зоны быстро растёт, и более камерная обстановка становится окончательной.
+goto death_menu
+
+:act_lever_center
+proc tick
+if power>=100 then goto death_boom
+goto lever_center_result
+:lever_center_result
+if scan_center=0 then goto lever_unmeasured
+if safe<>1 then goto death_false_cal
+reactor_stopped=1
+pln Вы дёргаете центральный рычаг. Управляющие стержни входят в активную зону. Голубое сияние медленно гаснет.
+pln Терминал сообщает: РЕАКТОР ОСТАНОВЛЕН. ДВЕРЬ РАЗБЛОКИРОВАНА.
+pln Впервые за всё время лаборатория не требует от вас немедленных действий.
+goto main
+
+:act_lever_right
+proc tick
+if power>=100 then goto death_boom
+goto lever_right_result
+:lever_right_result
+if scan_right=0 then goto lever_unmeasured
+pln Вы дёргаете рычаг самого активного контура. Система вежливо спрашивает, уверены ли вы.
+pln Ответить вы не успеваете. Система принимает молчание за согласие и выводит управляющие стержни из активной зоны.
+goto death_menu
+
+:lever_unmeasured
+pln Этот контур не измерен. Дёргать его рычаг опасно даже по меркам лаборатории.
+goto levers
+
+:death_false_cal
+pln Дозиметр уверенно указал безопасный контур. Рычаг столь же уверенно сделал обратное.
+if zero_state=2 then pln Ноль, установленный на открытом столе, оказался не вполне нулём.
+if by_eye=1 then pln Калибровка на глаз сохранила вашу уверенность, но не точность.
+if rewrapped=1 then pln Банан, завёрнутый обратно в кожуру, сохранил форму лишь в юридическом смысле.
+if banana_state=3 then pln Толщина слоя пюре оказалась самостоятельной физической величиной.
+pln Выбранный рычаг отключает охлаждение. Реактор немедленно использует предоставленную возможность.
+goto death_menu
+
+:banana_main
+banana_context=1
+banana_use="act_phone"
+peel_use="act_peel_shield"
+goto banana
+:banana_terminal
+banana_context=2
+banana_use="act_phone"
+peel_use="act_peel_lamp"
+goto banana
+:banana_work
+banana_context=3
+banana_use="banana_work_use"
+peel_use="banana_cal_use"
+goto banana
+:banana_cal
+banana_context=4
+banana_use="banana_cal_use"
+peel_use="banana_cal_use"
+goto banana
+:banana_reactor
+banana_context=5
+banana_use="banana_reactor_use"
+peel_use="act_peel_polish"
+goto banana
+:banana_contours
+banana_context=6
+banana_use="banana_reactor_use"
+peel_use="act_peel_shield"
+goto banana
+:banana_levers
+banana_context=7
+banana_use="act_banana_lever"
+peel_use="act_peel_lever"
+goto banana
+:banana_final
+banana_context=8
+banana_use="act_final_eat"
+peel_use="act_final_eat"
+goto banana
+
+:banana
+pln
+if banana_state=0 and banana_mounted=0 then pln Банан жёлтый, спелый и конструктивно целый. Его научная карьера пока зависит от вашей сдержанности.
+if banana_state=0 and banana_mounted=1 then pln Банан закреплён на дозиметре. Его всё ещё можно съесть. Инженеры не поставили замок.
+if banana_state=1 then pln Перед вами очищенный банан и его кожура. Вместе они по-прежнему весят примерно как банан, но прибор относится к порядку сборки формально.
+if banana_state=0 then btn act_banana_eat,Съесть банан
+if banana_state=0 then btn act_banana_peel,Очистить банан
+if banana_state=0 then btn #%banana_use$,Применить банан здесь
+if banana_state=1 then btn act_pulp_eat,Съесть мякоть
+if banana_state=1 and rewrapped=0 then btn act_rewrap,Завернуть банан обратно
+if banana_state=1 then btn #%peel_use$,Применить кожуру здесь
+btn banana_return,Убрать банан
+end
+
+:banana_return
+if banana_context=1 then goto main
+if banana_context=2 then goto terminal
+if banana_context=3 then goto work
+if banana_context=4 then goto calibration
+if banana_context=5 then goto reactor
+if banana_context=6 then goto scan_menu
+if banana_context=7 then goto levers
+goto main
+
+:act_banana_eat
+proc tick
+if power>=100 then goto death_boom
+goto banana_eat_result
+:banana_eat_result
+if banana_mounted=1 and safe=0 then pln Вы съедаете банан из держателя. ИСТОЧНИК УДАЛЁН. СРАВНИТЕЛЬНЫЙ РЕЖИМ СБРОШЕН.
+if banana_mounted=1 and safe=1 then pln Вы съедаете банан из держателя. РЕЗУЛЬТАТ СОХРАНЁН.
+if banana_mounted=0 then pln Вы очищаете и съедаете банан. Он спелый, сладкий и недостаточно велик, чтобы решить хотя бы одну из двух ваших проблем.
+banana_state=2
+banana_mounted=0
+cal_state=0
+invkill
+if safe=0 then pln Контрольного источника больше нет. Реактор воспринимает это спокойно.
+goto banana_return
+
+:act_banana_peel
+proc tick
+if power>=100 then goto death_boom
+goto banana_peel_result
+:banana_peel_result
+banana_state=1
+banana_mounted=0
+bc="Осмотреть банан"
+cal_state=0
+invkill
+inv+ Банановая мякоть
+inv+ Банановая кожура
+pln Вы аккуратно очищаете банан. Теперь он полностью готов к употреблению и заметно хуже соответствует схеме контрольного источника.
+goto banana_return
+
+:act_pulp_eat
+proc tick
+if power>=100 then goto death_boom
+goto pulp_eat_result
+:pulp_eat_result
+banana_state=2
+cal_state=0
+invkill
+pln Вы съедаете мякоть. Кожура остаётся, но даже очень оптимистичный дозиметр не принимает её за целый банан.
+goto banana_return
+
+:act_rewrap
+proc tick
+if power>=100 then goto death_boom
+goto rewrap_result
+:rewrap_result
+rewrapped=1
+pln Вы заворачиваете мякоть обратно в кожуру. Внешне банан восстановлен. Внутренне он приобрёл опыт.
+goto banana_return
+
+:banana_work_use
+if zero_state=0 then goto banana_before_zero
+goto banana_cal_use
+
+:banana_before_zero
+pln Дозиметр ещё не имеет нулевой точки. Тем не менее банан уже находится в руке, и варианты существуют.
+btn act_banana_hit,Починить дозиметр бананом
+btn act_banana_socket,Засунуть банан в гнездо
+btn act_banana_eat,Съесть банан
+btn act_banana_peel,Очистить банан
+end
+
+:banana_cal_use
+if banana_state=0 then goto banana_cal_whole
+if banana_state=1 then goto banana_cal_peeled
+goto banana_return
+
+:banana_cal_whole
+if zero_state=0 then goto banana_before_zero
+pln Дозиметр ждёт контрольный источник. Его держатель по форме ни на что не намекает, но размеры выглядят знакомо.
+btn act_banana_mark,Закрепить банан в держателе
+btn act_banana_socket,Засунуть банан в гнездо
+btn act_banana_eat,Съесть банан
+btn act_banana_peel,Очистить банан
+end
+
+:banana_cal_peeled
+pln Калибровочная установка видит мякоть, кожуру и вашу готовность договориться.
+if rewrapped=0 then btn act_pulp_mark,Положить мякоть в держатель
+if rewrapped=1 then btn act_rewrapped_mark,Закрепить собранный банан
+if rewrapped=0 then btn act_rewrap,Завернуть банан обратно
+btn act_pulp_eat,Съесть мякоть
+btn act_peel_shield,Использовать кожуру как экран
+end
+
+:act_banana_mark
+proc tick
+if power>=100 then goto death_boom
+goto banana_mark_result
+:banana_mark_result
+banana_mounted=1
+bc="Осмотреть банан в держателе"
+if zero_state=1 then cal_state=1 else cal_state=2
+pln Вы закрепляете целый банан в складном держателе на контрольной отметке.
+pln Дозиметр сравнивает показание с одним банановым эквивалентом и сообщает: КАЛИБРОВКА ЗАВЕРШЕНА.
+pln СРАВНИТЕЛЬНЫЙ РЕЖИМ ВКЛЮЧЁН. НЕ СНИМАЙТЕ БАНАН ДО КОНЦА ИЗМЕРЕНИЙ.
+goto work
+
+:act_rewrapped_mark
+proc tick
+if power>=100 then goto death_boom
+goto rewrapped_mark_result
+:rewrapped_mark_result
+cal_state=2
+pln Вы закрепляете собранный заново банан. Прибор некоторое время рассматривает шов на кожуре, затем предпочитает не вмешиваться.
+pln КАЛИБРОВКА ЗАВЕРШЕНА.
+goto work
+
+:act_pulp_mark
+proc tick
+if power>=100 then goto death_boom
+goto pulp_mark_result
+:pulp_mark_result
+pulp_test=1
+pln Дозиметр измеряет мякоть и отклоняет геометрию контрольного источника. Физика проявляет неожиданную приверженность процедуре.
+goto calibration
+
+:act_banana_hit
+proc tick
+if power>=100 then goto death_boom
+goto banana_hit_result
+:banana_hit_result
+banana_state=3
+banana_mounted=0
+cal_state=0
+invkill
+inv+ Банановое пюре
+pln Вы наносите дозиметру точный технический удар бананом.
+pln Прибор не включается. Банан включается в щели между кнопками.
+goto work
+
+:act_banana_socket
+proc tick
+if power>=100 then goto death_boom
+goto banana_socket_result
+:banana_socket_result
+banana_state=3
+banana_mounted=0
+cal_state=0
+invkill
+inv+ Банановое пюре
+pln Банан входит в калибровочное гнездо с тревожащей лёгкостью.
+pln Вы извлекаете его обратно. Банан приобретает геометрию пюре, оператор сохраняет прежнюю.
+goto work
+
+:banana_reactor_use
+pln Перед реактором банан выглядит особенно небольшим. Это не исключает инициативы.
+btn act_throw_banana,Бросить банан в реактор
+btn act_banana_shield,Заслониться бананом
+btn act_banana_eat,Съесть банан
+btn act_banana_peel,Очистить банан
+end
+
+:act_throw_banana
+proc tick
+if power>=100 then goto death_boom
+goto death_throw_banana
+:death_throw_banana
+pln Вы бросаете банан в реактор.
+pln Активность увеличивается примерно на один банан. Автоматика принимает открытый шлюз за нарушение герметичности и заполняет лабораторию азотом.
+goto death_menu
+
+:act_banana_shield
+proc tick
+if power>=100 then goto death_boom
+goto banana_shield_result
+:banana_shield_result
+pln Вы держите банан между собой и реактором.
+pln Слой защиты имеет убедительный цвет, но недостаточную атомную массу. Дозиметр не регистрирует разницы. Банан, вероятно, тоже.
+goto banana_return
+
+:act_phone
+proc tick
+if power>=100 then goto death_boom
+goto phone_result
+:phone_result
+pln Вы подносите банан к уху и вызываете аварийную службу.
+pln Форм-фактор трубки соблюдён приблизительно. Связь отсутствует полностью.
+goto banana_return
+
+:act_peel_shield
+proc tick
+if power>=100 then goto death_boom
+goto peel_shield_result
+:peel_shield_result
+pln Вы прикрываетесь банановой кожурой.
+pln Теперь между вами и реактором находится три миллиметра органического материала. Содержание свинца составляет ровно ноль процентов.
+goto banana_return
+
+:act_peel_lamp
+proc tick
+if power>=100 then goto death_boom
+goto peel_lamp_result
+:peel_lamp_result
+pln Вы закрываете кожурой надоедливую аварийную лампу.
+pln Лампа исчезает. Сирена продолжает работу, а авария сохраняет независимость от средств отображения.
+goto banana_return
+
+:act_peel_polish
+proc tick
+if power>=100 then goto death_boom
+goto peel_polish_result
+:peel_polish_result
+pln Вы полируете защитное стекло внутренней стороной кожуры. Голубой блеск становится заметно чище.
+pln Защита не улучшается, а пол приобретает новые свойства. Вы знакомитесь с ними и сохраняете вертикальное положение.
+goto banana_return
+
+:act_peel_lever
+proc tick
+if power>=100 then goto death_boom
+goto death_peel_lever
+:death_peel_lever
+pln Вы оборачиваете рычаг кожурой для дополнительной изоляции.
+pln Рычаг выскальзывает из руки и отключает охлаждающий контур. Его выбор оказывается последовательным, но неверным.
+goto death_menu
+
+:act_banana_lever
+proc tick
+if power>=100 then goto death_boom
+goto banana_lever_result
+:banana_lever_result
+pln Вы пытаетесь использовать банан вместо рычага.
+pln Сходство формы помогает только до приложения усилия. Рычаг не двигается. Банан приобретает инженерный изгиб без изменения квалификации.
+goto banana_return
+
+:act_despair
+proc tick
+if power>=100 then goto death_boom
+goto death_despair
+:death_despair
+power=100
+pln Вы падаете духом и прекращаете попытки. Реактор продолжает набирать мощность без эмоциональных затруднений.
+pln Через несколько минут голубой блеск достигает полной мощности. Остальные наблюдения становятся недоступны.
+goto death_menu
+
+:act_wait_end
+proc tick
+if power>=100 then goto death_boom
+goto death_wait_end
+:death_wait_end
+power=100
+pln Вы садитесь у заблокированной двери и ждёте, пока реактор достигнет полной мощности.
+pln Ожидание проходит спокойно. Конец не разделяет вашего настроения.
+goto death_menu
+
+:act_final_eat
+proc tick
+if power>=100 then goto death_boom
+goto final_eat_result
+:final_eat_result
+if banana_state=0 then banana_state=2&invkill&pln Вы съедаете банан. Остановленный дозиметр несколько раз щёлкает, но теперь это уже его частное мнение.
+if banana_state=1 then banana_state=2&invkill&pln Вы съедаете мякоть. Кожуру оставляете лаборатории как часть отчётности.
+goto main
+
+:finish
+pln
+if banana_state=0 then pln У двери вы снимаете банан, очищаете и съедаете. Дозиметр щёлкает. Вы продолжаете жевать.
+if banana_state=1 then pln Уже в дверях вы съедаете очищенный банан. Дозиметр щёлкает рядом с кожурой скорее по привычке.
+if banana_state=2 then pln Вы выходите из лаборатории без банана. Это безопаснее, но не сытнее.
+pln
+pln Реактор остановлен. Вы спасены.
+pln Банан закончился быстро. Голод остался.
+pln
+pln *** ХОРОШИЙ КОНЕЦ ***
+end
+
+:death_boom
+pln
+pln Мощность реактора достигает 100%.
+pln Последнее, что вы видите: ослепительный голубой блеск. Теме конкурса больше ничего не требуется.
+goto death_menu
+
+:death_menu
+deaths=deaths+1
+pln
+pln *** КОНЕЦ ***
+pln В этой игре вы погибли #deaths$ раз.
+btn start,Попробовать снова
+end

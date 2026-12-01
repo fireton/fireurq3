@@ -68,6 +68,10 @@ Implemented runtime bridges/behavior:
 - `inv_<item>` read/write bridge
 - bare inventory item checks in expressions/conditions (e.g. `if not Веревка then ...`)
 - `use_...` label invocation API with proc-like return
+- after DOS `_` continuations and literal `&` / `if` structure are identified,
+  every selected leaf command is expanded as a whole at runtime, including
+  nested interpolations; synthesized structural branches, chains, and labels
+  are rejected
 - print raw tails preserve literal quotes (`pln "done"` prints `"done"`)
 - raw print/button tails preserve plain punctuation such as `@` (`pln test@example.com`)
 - raw print/button tails preserve source spacing around punctuation and interpolations
@@ -185,6 +189,7 @@ MonoGame runner behavior:
 - Skin compatibility map: `docs/skin_compatibility.md`
 - Skin JSON v1: `docs/skin_schema_v1.md`
 - Virtual viewport policy: `docs/virtual_viewport_policy.md`
+- TypeScript migration checklist: `docs/typescript_migration_checklist.md`
 - Source references:
   - `docs/URQL.txt`
   - `docs/FireURQ_Особенности реализации URQL — IFВики.html`

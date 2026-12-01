@@ -92,10 +92,21 @@ Supported:
 
 Expansion/execution model:
 
-- Expand at runtime before statement execution.
-- Dynamic single-statement execution is allowed after expansion.
-- Must parse exactly one statement and reject statement chains/labels.
-- `if ... then ... else ...` is disallowed in dynamic single-statement mode.
+- First merge DOS continuation lines whose physical continuation line starts
+  with optional spaces/tabs followed by `_`.
+- Then identify the original source structure: `&` command segments and the
+  commands inside literal `if` / `then` / `else` branches.
+- Every resulting leaf command is a runtime template in its entirety, not only
+  a command with interpolated arguments.
+- Before executing a leaf command, expand all of its interpolations, including
+  nested interpolations in inner-to-outer order, and then parse and execute the
+  expanded result as exactly one command.
+- Any supported command may be assembled dynamically, including its command
+  name, assignment target, and arguments, and including `goto`, `proc`, `end`,
+  `btn`, and inventory commands.
+- Expansion must not synthesize structural `if` / `then` / `else`, `&` command
+  chains, or labels. Those structural boundaries must come from the original
+  source.
 
 ## 9. Unsupported Commands Policy
 
